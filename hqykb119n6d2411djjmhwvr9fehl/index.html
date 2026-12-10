@@ -1221,7 +1221,9 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
 let NOSTORE=false;
 const LS=(()=>{ try{ const l=window.localStorage; l.setItem('__hm_t','1'); l.removeItem('__hm_t'); return l; }catch(e){ NOSTORE=true; const m={}; return {getItem:k=>(k in m?m[k]:null), setItem:(k,v)=>{m[k]=String(v);}, removeItem:k=>{delete m[k];}}; } })();
 const DEMO = /[?&#]demo\b/.test(location.search+location.hash);
-const CKEY = 'hanmaum-config';
+const CKEY = 'hanmaum-config-2027';
+const CKEY_PREV = 'hanmaum-config';            // 2026 회계연도 앱 자료 (지난해 보관본이 그대로 씀 · 건드리지 않음)
+const FY_ARCHIVE = '2026/';                     // 지난 회계연도 보관본 주소 (같은 사이트 안)
 let D = window.HM_DATA;
 const PUB = !!D.public;                  // 공개(호스팅)용 빌드: 교회 자료가 들어 있지 않음
 if(PUB && !DEMO){ try{ const c=JSON.parse(LS.getItem(CKEY)||'null'); if(c && Array.isArray(c.accounts)) D=Object.assign({},D,c,{public:true,configured:true}); }catch(e){} }
@@ -1237,10 +1239,10 @@ const FL = (k,def) => (CFG.formLabels||{})[k] || def;
 const RESV_IN = () => (D.accounts.find(a=>a.section==='적립금입금' && !/\|이자$/.test(a.key))||{}).key;
 const RESV_OUT = () => (D.accounts.find(a=>a.section==='적립금지출')||{}).key;
 const ACC = D.accounts, BYK = Object.fromEntries(ACC.map(a=>[a.key,a]));
-const FY = {12:2025,1:2026,2:2026,3:2026,4:2026,5:2026,6:2026,7:2026,8:2026,9:2026,10:2026,11:2026};
+const FY = {12:2026,1:2027,2:2027,3:2027,4:2027,5:2027,6:2027,7:2027,8:2027,9:2027,10:2027,11:2027};
 const MONTHS = [12,1,2,3,4,5,6,7,8,9,10,11];
-const OPEN_MONTHS = [10,11];              // 입력 가능한 달
-// 지난 달(2025년 12월~2026년 9월) 엑셀 기록 — 읽기 전용 (작업본 계산값에서 추출 · 이름 없음)
+const OPEN_MONTHS = [12,1,2,3,4,5,6,7,8,9,10,11];   // 입력 가능한 달 (2027 회계연도 전체)
+// 2027 회계연도는 처음부터 앱으로 입력 (엑셀 마감월 없음 · histWeeks 비어 있음)
 const HW = D.histWeeks||{}, HB = D.histBank||{};
 const isHist = m => !OPEN_MONTHS.includes(+m) && !!HW[String(m)];
 const histDist = m => +((HB[String(m)]||{}).dist||0);
@@ -1252,7 +1254,8 @@ const SEC_SHORT = {'일반헌금':'일반헌금','선교목적헌금':'선교·�
   '목회활동비':'목회활동비 (40%)','예배행정비':'예배행정비 (20%)','예비비':'예비비 (10%)','교육훈련비':'교육훈련비 (5%)',
   '후생복지비':'후생복지비 (22%)','고정비':'고정비','선교비':'선교비 (3%) · 일반선교','적립금지출':'적립금 지출','건축지출':'건축/차량헌금 지출'};
 const GROUP_LABEL = {'감사':'감사헌금','절기':'절기헌금','일반선교':'일반선교','목적선교':'목적헌금','예배비':'예배비','행정비':'행정비','사례비':'사례비','대외협력비':'대외협력비','차량유지비':'차량유지비'};
-const SKEY = DEMO ? 'hanmaum-offering-demo' : 'hanmaum-offering-v1';
+const SKEY = DEMO ? 'hanmaum-offering-demo-2027' : 'hanmaum-offering-2027';
+const SKEY_PREV = 'hanmaum-offering-v1';       // 2026 회계연도 기록 (보관본에서 그대로 보임)
 const isMirror = k => k.startsWith('선교목적헌금|목적선교|');
 const isInt = k => /\|이자$/.test(k);            // 은행 이자 (헌금자 없음 — 이름 목록에 넣지 않음)
 
@@ -1276,7 +1279,7 @@ function parseAmounts(str){ const out=[]; for(let p of String(str).split(/[\s,;+
 
 /* ---------- store ---------- */
 const ANON='anon';
-const LKEY = SKEY+'-lock';
+const LKEY = DEMO ? 'hanmaum-offering-demo-lock' : 'hanmaum-offering-v1-lock';   // PIN 잠금은 지난해 앱과 같이 씀
 /* 고정 규칙: 목사님 본인 십일조는 항상 퇴직적립금(적립금 통장)으로 — 가정(부부) 이름은 제외. 이름·계정은 교회 자료(D.accounts)에서 읽음 (공개 코드에 이름 없음) */
 const TITHE_K='일반헌금|십일조';
 function pastorResv(){ const k=RESV_IN(); const a=k&&(D.accounts||[]).find(x=>x.key===k); const nm=a&&String(a.sub||'').replace(/\s*목사(님)?$/,'').trim(); return nm? {k,nm} : null; }
@@ -1351,10 +1354,10 @@ function totalsFrom(obj,f){ // obj key->number (or arrays with f)
 function openingDefault(){ const o=D.opening||{}; return o.bank_total_start_10!=null? +o.bank_total_start_10 : (+o.bank_total_end_9||0); }
 function openingStart(){ const v=(S.settings||{}).openingBalance; return (v!==undefined && v!==null && v!=='' && isFinite(+v))? +v : openingDefault(); }
 function fyOpening(){ const o=(D.opening||{}).acct_start_fy||{}; return r2((+o.resv||0)+(+o.bld||0)+(+o.mis||0)+(+o.gen||0)); }
-function bankBalance(m,w){ // 9월 말 통장잔액에서 시작 (지난 달은 회계연도 전기이월 + 엑셀 기록)
+function bankBalance(m,w){ // 2026년 11월 말 통장잔액(전년도 이월)에서 시작 (지난 달은 회계연도 전기이월 + 엑셀 기록)
   if(isHist(m)){ let b=fyOpening(); for(const mm of MONTHS){ if(!isHist(mm)) break; const v=weekVals(mm), n=sundays(mm).length; for(let i=0;i<5;i++){ if(mm===m && i>=w) return r2(b); const t=totalsFrom(v,a=>a[i]); b+=t.inc-t.exp; } if(mm===m) return r2(b); } return r2(b); }
   let bal=openingStart();
-  for(const mm of [10,11]){ const v=weekVals(mm); for(let i=0;i<5;i++){ if(mm===m && i>=w) return bal; const t=totalsFrom(v,a=>a[i]); bal+=t.inc-t.exp; } if(mm===m) return bal; }
+  for(const mm of MONTHS){ const v=weekVals(mm); for(let i=0;i<5;i++){ if(mm===m && i>=w) return bal; const t=totalsFrom(v,a=>a[i]); bal+=t.inc-t.exp; } if(mm===m) return bal; }
   return bal;
 }
 
@@ -1364,7 +1367,7 @@ function defaultSunday(){ const t=new Date(); const d=new Date(t.getFullYear(),t
 function dateInfo(dateStr, warnEl){
   const wk=weekOf(dateStr);
   let warn='';
-  if(!wk) warn='2026 회계연도(2025.12~2026.11) 밖의 날짜예요.';
+  if(!wk) warn='2027 회계연도(2026.12~2027.11) 밖의 날짜예요. 지난해 기록은 더보기 › 지난 회계연도(2026)에서 보세요.';
   else if(!OPEN_MONTHS.includes(wk.m)) warn=wk.m+'월은 원본 엑셀에 이미 마감되어 있어 입력할 수 없어요.';
   $(warnEl).innerHTML = warn?`<span class="warnpill">${h(warn)}</span>`:'';
   return {wk, ok:!warn};
@@ -1608,8 +1611,8 @@ $('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal()
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('#modal').classList.contains('on')) closeModal(); });
 
 /* ---------- 기간 ---------- */
-const PERIODS={fy:{label:'회계연도 2026',sub:'2025.12 ~ 2026.11',from:'2025-12-01',to:'2026-11-30',title:'2025년 12월 1일 ~ 2026년 11월 30일',months:[[2025,12],[2026,1],[2026,2],[2026,3],[2026,4],[2026,5],[2026,6],[2026,7],[2026,8],[2026,9],[2026,10],[2026,11]]},
-  cy:{label:'2026년 (달력연도)',sub:'2026.1 ~ 2026.12',from:'2026-01-01',to:'2026-12-31',title:'2026년 1월 1일 ~ 2026년 12월 31일',months:[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>[2026,m])}};
+const PERIODS={fy:{label:'회계연도 2027',sub:'2026.12 ~ 2027.11',from:'2026-12-01',to:'2027-11-30',title:'2026년 12월 1일 ~ 2027년 11월 30일',months:[[2026,12],[2027,1],[2027,2],[2027,3],[2027,4],[2027,5],[2027,6],[2027,7],[2027,8],[2027,9],[2027,10],[2027,11]]},
+  cy:{label:'2027년 (달력연도)',sub:'2027.1 ~ 2027.12',from:'2027-01-01',to:'2027-12-31',title:'2027년 1월 1일 ~ 2027년 12월 31일',months:[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>[2027,m])}};
 function inPeriod(e,pk){ const p=PERIODS[pk]; return e.kind==='income' && e.date>=p.from && e.date<=p.to; }
 function personAgg(pk){
   const A={}; const ent=S.entries.filter(e=>inPeriod(e,pk)&&!isInt(e.key));   // 은행 이자는 교인별 헌금이 아님
@@ -1787,7 +1790,7 @@ function showLock(onOk){
   $('#lock-pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
   $('#lock-pad').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; if(k==='⌫') inp.value=inp.value.slice(0,-1); else if(k==='✓'){ tryIt(); return; } else if(inp.value.length<8) inp.value+=k; $('#lock-err').textContent=''; dots(); });
   document.onkeydown=e=>{ if(!lk.classList.contains('on')) return; if(/^\d$/.test(e.key)&&inp.value.length<8){ inp.value+=e.key; dots(); e.preventDefault(); } else if(e.key==='Backspace'){ inp.value=inp.value.slice(0,-1); dots(); e.preventDefault(); } else if(e.key==='Enter'){ tryIt(); e.preventDefault(); } };
-  $('#lock-forgot').onclick=()=>{ if(confirm('PIN을 모르면 잠금을 풀 수 없어요. 이 기기의 모든 헌금 기록과 교인 명단을 지우고 PIN을 해제할까요?\n(백업 파일이 있으면 지운 뒤 ‘백업 파일 가져오기’로 복원할 수 있어요.)') && confirm('정말 모두 지울까요? 되돌릴 수 없어요.')){ LS.removeItem(SKEY); LS.removeItem(LKEY); location.reload(); } };
+  $('#lock-forgot').onclick=()=>{ if(confirm('PIN을 모르면 잠금을 풀 수 없어요. 이 기기의 모든 헌금 기록(지난해 2026 기록 포함)과 교인 명단을 지우고 PIN을 해제할까요?\n(백업 파일이 있으면 지운 뒤 ‘백업 파일 가져오기’로 복원할 수 있어요.)') && confirm('정말 모두 지울까요? 되돌릴 수 없어요.')){ LS.removeItem(SKEY); LS.removeItem(SKEY_PREV); LS.removeItem(LKEY); location.reload(); } };
   dots();
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ hiddenAt=Date.now(); } else if(getLock() && unlocked && hiddenAt && Date.now()-hiddenAt>10*60*1000){ showLock(()=>{}); } });
@@ -1865,7 +1868,7 @@ function dLabel(d){ return d._x? `${d.getFullYear()}년 ${d.getMonth()+1}월 다
 function weekT(wk){ return totalsFrom(weekVals(wk.m),x=>x[wk.w-1]); }
 function curWeek(){ const wk=weekOf(defaultSunday()); if(wk && OPEN_MONTHS.includes(wk.m)) return wk;
   const t=new Date(); const last=OPEN_MONTHS[OPEN_MONTHS.length-1], first=OPEN_MONTHS[0];
-  if(wk && MONTHS.indexOf(wk.m)>MONTHS.indexOf(last)) { const su=sundays(last); return {m:last,w:su.length,sun:su[su.length-1]}; }
+  if(!wk || MONTHS.indexOf(wk.m)>MONTHS.indexOf(last)) { const su=sundays(last); return {m:last,w:su.length,sun:su[su.length-1]}; }
   const su=sundays(first); return {m:first,w:1,sun:su[0]}; }
 function openWeeks(){ const out=[]; OPEN_MONTHS.forEach(m=>sundays(m).forEach((d,i)=>out.push({m,w:i+1,sun:d}))); return out; }
 function incomeOfWeek(wk){ return S.entries.filter(e=>e.kind==='income'&&+e.month===wk.m&&+e.week===wk.w); }
@@ -1936,7 +1939,8 @@ function renderHome(){
    </div>
    ${needB?`<div class="banner2"><span style="font-size:26px">💾</span><span style="flex:1">${days===null?'아직 백업 파일을 저장한 적이 없어요.':`마지막 백업이 ${days}일 전이에요.`} 휴대폰을 잃어버려도 기록을 지킬 수 있게 저장해 두세요.</span><button class="btn sm" id="h-backup">저장</button></div>`:''}
    <div class="card"><h3>최근 주일</h3><div class="wlist">${weeks.map(x=>{ const t=weekT(x); const cc=S.counts[wkKey(x)]; return `<button class="wrow" data-wk="${x.m}-${x.w}"><span><b>${kdate(x.sun)} 주일</b><br><span class="n">${wkLabel(x)}${cc&&cc.done?' · ✅ 계수 완료':incomeOfWeek(x).length?' · ✏️ 입력 중':''}</span></span><span class="r">헌금 <span class="i num">${won(t.inc)}</span><br>지출 <span class="e num">${won(t.exp)}</span></span></button>`; }).join('')}
-     <button class="wrow" data-go="report"><span><b>9월까지</b><br><span class="n">원본 엑셀에 마감된 기록 · 월별 합계</span></span><span class="r">›</span></button></div></div>`;
+     <button class="wrow" id="h-prevfy"><span><b>📦 지난 회계연도 (2026)</b><br><span class="n">2025년 12월 ~ 2026년 11월 기록 · 보고서 · 연말정산 (보기 전용)</span></span><span class="r">›</span></button></div></div>`;
+  if($('#h-prevfy')) $('#h-prevfy').onclick=()=>{ location.href=FY_ARCHIVE; };
   $('#h-count').onclick=()=>{ CW=newCW(iso(wk.sun)); CW.step=inc.length?2:1; go('count'); };
   $('#h-exp').onclick=()=>{ EX=newEX(); go('exp'); };
   if($('#h-backup')) $('#h-backup').onclick=()=>$('#ex-json').click();
@@ -1959,7 +1963,7 @@ function renderCountW(){
 }
 function cwStep1(wk,ok){
   const d=parseISO(CW.date); const n=wk?incomeOfWeek(wk).length:0;
-  let warn=''; if(!wk) warn='2026 회계연도(2025년 12월~2026년 11월) 밖의 날짜예요.'; else if(!OPEN_MONTHS.includes(wk.m)) warn=`${wk.m}월은 원본 엑셀에 이미 마감되어 있어 입력할 수 없어요.`;
+  let warn=''; if(!wk) warn='2027 회계연도(2026년 12월~2027년 11월) 밖의 날짜예요. 지난해 기록은 ‘지난 회계연도 (2026)’에서 보세요.'; else if(!OPEN_MONTHS.includes(wk.m)) warn=`${wk.m}월은 원본 엑셀에 이미 마감되어 있어 입력할 수 없어요.`;
   const sundayWarn = d.getDay()!==0 && wk ? `<div class="hint" style="margin-top:8px">주일이 아닌 날짜예요. 이 날짜는 <b>${kdate(wk.sun)} 주일</b> 주간으로 들어가요.</div>`:'';
   return `<div class="card datecard"><div class="hint">계수할 주일</div><div class="d">${dLabel(d)}${d.getDay()===0?' 주일':''}</div>${wk?`<div class="w">${wkLabel(wk)}</div>`:''}
     <div class="nav"><button data-sh="-7" aria-label="한 주 전">‹</button><input type="date" id="cw-date" value="${CW.date}"><button data-sh="7" aria-label="한 주 뒤">›</button></div>
@@ -2139,7 +2143,7 @@ function expFormHTML(){ const k=EX.key, a=BYK[k], c=catOf(k); const wk=weekOf(EX
     <div class="field"><label>쓴 날짜</label><div class="chips" style="margin-bottom:8px"><button class="chip ${EX.date===iso(new Date())?'on':''}" data-xd="${iso(new Date())}">오늘</button><button class="chip ${EX.date===iso(ls)?'on':''}" data-xd="${iso(ls)}">지난 주일</button></div><input type="date" id="x-date" value="${EX.date}">
      <div class="hint" style="margin-top:6px">${wk?(ok?`→ <b>${wkLabel(wk)}</b> (${kdate(wk.sun)} 주일 주간) 장부에 들어가요`:`<span style="color:var(--rose)">${wk.m}월은 엑셀에 마감되어 입력할 수 없어요</span>`):'<span style="color:var(--rose)">회계연도 밖의 날짜예요</span>'}</div></div>
     <div class="field"><label>영수증 사진 (선택)</label><div class="photo">${EX.photo?`<img src="${EX.photo}" alt="영수증"><button class="btn ghost sm" id="x-photo-rm">사진 빼기</button>`:''}<label class="btn soft sm" for="x-photo">📷 ${EX.photo?'다시 찍기':'사진 찍기 / 고르기'}</label><input type="file" id="x-photo" accept="image/*" capture="environment" hidden></div><div class="hint">사진은 작게 줄여서 이 휴대폰에만 저장돼요.</div></div>
-    <details class="more" ${EX.bigo?'open':''}><summary>엑셀 비고란 (선택)</summary><div class="field"><input id="x-bigo" value="${h(EX.bigo)}" placeholder="예: 10월분"></div></details>
+    <details class="more" ${EX.bigo?'open':''}><summary>엑셀 비고란 (선택)</summary><div class="field"><input id="x-bigo" value="${h(EX.bigo)}" placeholder="예: 12월분"></div></details>
     <button class="btn big block green" id="x-save" ${ok?'':'disabled'} style="margin-top:8px">✓ ${EX.edit?'고친 내용 저장':'저장하기'}</button>
    </div>`; }
 function autoHTML(ms){ return `<div class="autosum"><span>내역 합계 ${won(ms)}</span>${String(r2(+parseAmounts(EX.amt||'0')?.[0]||0))===String(ms)?'<span>✓ 금액과 같아요</span>':'<button class="btn sm" id="x-useauto">금액에 넣기</button>'}</div>`; }
@@ -2200,7 +2204,7 @@ function renderReport(){ if(!RV.m){ const wk=curWeek(); RV.m=wk.m; RV.w=wk.w; }
    : `<div class="sc inc"><div class="l">💵 ${m}월 헌금</div><div class="v num">${won(T.inc)}</div><div class="s">12월부터 ${won(TY.inc)}</div></div><div class="sc exp"><div class="l">🧾 ${m}월 지출</div><div class="v num">${won(T.exp)}</div><div class="s">12월부터 ${won(TY.exp)}</div></div><div class="sc bal"><div class="l">📌 ${m}월 남은 돈</div><div class="v num">${won(T.inc-T.exp)}</div><div class="s">${hasW?'통장 잔액 '+won(bankBalance(m,su.length)):'엑셀 마감월'}</div></div>`;
   let chart;
   if(week){ const A=su.map((_,i)=>totalsFrom(v,x=>x[i]).inc), B=su.map((_,i)=>totalsFrom(v,x=>x[i]).exp); chart=`<h3>${m}월 주별 헌금 · 지출</h3>`+barChart(su.map(md),A,B,w-1,`${m}월 주별 헌금과 지출`); }
-  else { const A=MONTHS.map(x=>totalsFrom(monthTotals(x)).inc), B=MONTHS.map(x=>totalsFrom(monthTotals(x)).exp); chart=`<h3>월별 헌금 · 지출 (2025년 12월~)</h3>`+barChart(MONTHS.map(x=>x+'월'),A,B,MONTHS.indexOf(m),'월별 헌금과 지출'); }
+  else { const A=MONTHS.map(x=>totalsFrom(monthTotals(x)).inc), B=MONTHS.map(x=>totalsFrom(monthTotals(x)).exp); chart=`<h3>월별 헌금 · 지출 (2026년 12월~)</h3>`+barChart(MONTHS.map(x=>x+'월'),A,B,MONTHS.indexOf(m),'월별 헌금과 지출'); }
   const accRows=ACC.filter(a=>(week?obj[a.key]:0)||mt[a.key]||yt[a.key]).map(a=>`<tr><td>${h(a.kind==='income'?tLabel(a.key):xLabel(a.key))}<br><span class="muted" style="font-size:13px">${h(a.name)}</span></td>${week?`<td>${pz(obj[a.key])}</td>`:''}<td>${pz(mt[a.key])}</td><td>${pz(yt[a.key])}</td></tr>`).join('');
   $('#v-report').innerHTML=`<h2 class="title">보고서</h2>
    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><div class="segb"><button data-rm="week" class="${week?'on':''}" ${hasW?'':'disabled'}>주간</button><button data-rm="month" class="${!week?'on':''}">월간</button></div></div>
@@ -2264,7 +2268,7 @@ function renderHelp(){ const Q=[
   ['지출 내역에 여러 금액이 있어요','내용 칸에 ‘루디 2,000 + 타이어 1,600’처럼 쓰면 자동으로 더해서 금액에 넣어 드려요.'],
   ['기록은 어디에 저장되나요?','이 휴대폰의 브라우저에만 저장되고 인터넷으로 보내지지 않아요. 휴대폰을 바꾸거나 잃어버릴 때를 대비해 가끔 <b>더보기 › 백업 · 설정 › 백업 파일 저장하기</b>를 눌러 주세요.'],
   ['엑셀 장부에는 어떻게 들어가나요?','백업 파일을 재정부(재무봇)에 보내면 엑셀 작업본에 계정별 합계로 들어가요. 교인 이름은 엑셀에 들어가지 않아요.'],
-  ['9월까지 기록은요?','9월까지는 원본 엑셀에 마감되어 있어서 보고서에 월별 합계로만 나와요. 이 앱에서는 10월·11월을 입력해요.']];
+  ['지난해(2026 회계연도) 기록은요?','홈 화면 맨 아래 <b>📦 지난 회계연도 (2026)</b>를 누르면 2025년 12월 ~ 2026년 11월 기록과 보고서·연말정산을 그대로 볼 수 있어요. 이 앱에서는 2027 회계연도(2026년 12월 ~ 2027년 11월)를 입력해요.']];
   $('#v-help').innerHTML=`<button class="backbtn" data-back="more">‹ 더보기</button><h2 class="title">도움말</h2><div class="faq">${Q.map(([q,a],i)=>`<details ${i===0?'open':''}><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`; }
 const ONB=[
  ['🙏','헌금 계수, 이제 쉽게','주일 헌금 계수부터 지출 정리, 보고서 인쇄까지 이 앱 하나로 할 수 있어요. 큰 단추만 차례로 누르면 돼요.'],
@@ -2281,14 +2285,14 @@ function showOnb(i){ const o=$('#onb'); const [art,t,p]=ONB[i]; const last=i===O
 function maybeOnboard(){ if(!LS.getItem('hanmaum-onb-v3') && !/[?&]noonb\b/.test(location.search)) showOnb(0); }
 function renderOB(){ const cur=openingStart(), def=openingDefault(), ov=S.settings.openingBalance!=null&&S.settings.openingBalance!=='';
   $('#ob-input').value=cur.toFixed(2).replace(/\.00$/,'');
-  $('#ob-info').innerHTML=`지금 쓰는 값: <b>${won(cur)}</b> ${ov?'(직접 고친 값)':'(기본값)'}<br>기본값(교회 자료): ${won(def)} · 10월 첫주 현잔액: <b>${won(bankBalance(10,1))}</b>${(D.opening||{}).adj_10?`<br>비고: 원본 9월 말 ${won(D.opening.bank_total_end_9)} − ${won(-D.opening.adj_10)} (9월 관리비, 9월 장부에 지출로 기록)`:''}`;
+  $('#ob-info').innerHTML=`지금 쓰는 값: <b>${won(cur)}</b> ${ov?'(직접 고친 값)':'(기본값)'}<br>기본값(교회 자료 · 2026년 11월 말 잔액): ${won(def)} · 12월 첫주 현잔액: <b>${won(bankBalance(12,1))}</b>${(D.opening||{}).adj_10?`<br>비고: 원본 9월 말 ${won(D.opening.bank_total_end_9)} − ${won(-D.opening.adj_10)} (9월 관리비, 9월 장부에 지출로 기록)`:''}`;
   $('#ob-reset').style.display=ov?'':'none'; }
 $('#ob-save').onclick=()=>{ const t=$('#ob-input').value.replace(/[₱\s,]/g,''); const n=Number(t); if(t===''||!isFinite(n)){ toastU('금액을 숫자로 넣어 주세요 (예: 150,000.50)'); return; }
   const old=S.settings.openingBalance; const v=r2(n); S.settings.openingBalance=(Math.abs(v-openingDefault())<0.005)?null:v; save(); renderOB();
   toastU(`시작 잔액을 ${won(v)}로 저장했어요`, ()=>{ S.settings.openingBalance=old; save(); renderOB(); }); };
 $('#ob-reset').onclick=()=>{ const old=S.settings.openingBalance; S.settings.openingBalance=null; save(); renderOB(); toastU('기본값으로 되돌렸어요',()=>{ S.settings.openingBalance=old; save(); renderOB(); }); };
 function renderSetV(){ renderSet(); renderOB(); $('#ex-config').style.display=(!PUB||D.configured)&&!DEMO?'':'none';
-  $('#set-note').innerHTML=`• 9월까지는 원본 엑셀에 마감된 금액이 들어 있어 년누계에 자동 반영돼요. 이 앱에서는 2026년 10월·11월을 입력해요.<br>• 목적헌금(학생부·한글교실·오병이어·지정헌금·강대상장식·기타)은 엑셀과 같이 같은 금액이 선교 지출로 자동 처리돼요.${S.settings.lastBackup?`<br>• 마지막 백업: ${h(S.settings.lastBackup.slice(0,10))}`:''}`; }
+  $('#set-note').innerHTML=`• 2027 회계연도(2026년 12월 ~ 2027년 11월)를 입력해요. 시작 잔액은 2026년 11월 말 통장잔액(전년도 이월)이에요. 지난해 기록은 홈 › 📦 지난 회계연도 (2026)에서 볼 수 있어요.<br>• 목적헌금(학생부·한글교실·오병이어·지정헌금·강대상장식·기타)은 엑셀과 같이 같은 금액이 선교 지출로 자동 처리돼요.${S.settings.lastBackup?`<br>• 마지막 백업: ${h(S.settings.lastBackup.slice(0,10))}`:''}`; }
 $('#ex-json').addEventListener('click',()=>{ S.settings.lastBackup=new Date().toISOString(); save(); });
 $('#ex-config').onclick=()=>{ const d={app:'hanmaum-config',version:1,exported:new Date().toISOString(),config:CFG,accounts:D.accounts,history:D.history,opening:D.opening,histWeeks:D.histWeeks||{},histBank:D.histBank||{}}; download(`교회자료_${stamp()}.json`, new Blob([JSON.stringify(d)],{type:'application/json'})); toastU('교회 자료 파일을 저장했어요. 이 파일은 교회 밖으로 공유하지 마세요'); };
 /* 공개(웹) 버전: 교회 자료 파일이 있어야 시작 */
@@ -2322,7 +2326,7 @@ function showSetup(){ $('#setup-in').innerHTML=`<div class="art">⛪</div><h3>�
   $('#setup').classList.add('on');
   $('#cfg-demo').onclick=()=>{ location.href=location.pathname+'?demo'; };
   const go=async()=>{ const p=$('#cfg-pass').value; const m=$('#cfg-msg'); if(!p.trim()){ m.textContent='비밀번호를 넣어 주세요'; return; } m.style.color='#5f4333'; m.textContent='여는 중… (몇 초 걸려요)'; $('#cfg-load').disabled=true;
-    try{ const d=await decryptBundle(p); applyConfig(d); await rememberImpKey(p,d.impSalt); m.textContent='✅ 불러왔어요!'; setTimeout(()=>location.reload(),300); }
+    try{ const d=await decryptBundle(p); applyConfig(d); fyCarry(); await rememberImpKey(p,d.impSalt); m.textContent='✅ 불러왔어요!'; setTimeout(()=>location.reload(),300); }
     catch(e){ m.style.color='#b44a22'; m.textContent=e.message==='pass'?'비밀번호가 맞지 않아요. 다시 확인해 주세요 🙏':e.message==='net'?'인터넷에 연결된 상태에서 다시 해 주세요':'불러오기 실패: '+e.message; $('#cfg-load').disabled=false; } };
   $('#cfg-load').onclick=go; $('#cfg-pass').onkeydown=e=>{ if(e.key==='Enter') go(); };
   $('#cfg-file').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; try{ applyConfig(JSON.parse(await f.text())); location.reload(); }catch(e){ alert('불러오기 실패: '+e.message); } }; }
@@ -2336,15 +2340,15 @@ if(DEMO){ $('#demoFlag').innerHTML='<span class="demo-flag">예시 데이터 · 
     S.members=G.map((g,i)=>({id:'demo'+(i+1),name:'교인'+(i+1),family:F[i],group:g,memo:i===13?'예시: 새가족':'',active:true,created:new Date().toISOString()}));
     let t=0; const gift=(date,pid,items,memo)=>{ const wk=weekOf(date); const gid='g'+uid().slice(0,11); const ts=new Date(Date.now()+(t++)*1000).toISOString(); items.forEach(([k,a])=>S.entries.push({id:uid(),ts,kind:'income',date,month:wk.m,week:wk.w,key:k,amount:a,memo:memo||'',bigo:'',pid,gid})); };
     const T='일반헌금|십일조', J='일반헌금|주정헌금', B='일반헌금|감사|범사', CB='일반헌금|일천번제', SB='선교목적헌금|일반선교|일반선교', HS='선교목적헌금|목적선교|학생부', OB='선교목적헌금|목적선교|오병이어', BD='일반헌금|감사|생일,결혼';
-    for(const d of ['2026-09-27','2026-10-04']){ const w2=d==='2026-10-04'; if(!weekOf(d)||!OPEN_MONTHS.includes(weekOf(d).m)) continue;
+    for(const d of ['2026-11-29','2026-12-06']){ const w2=d==='2026-12-06'; if(!weekOf(d)||!OPEN_MONTHS.includes(weekOf(d).m)) continue;
       gift(d,'demo1',[[T,5000],[J,200]]); gift(d,'demo2',[[J,100],[B,500]]); gift(d,'demo3',[[T,3000],[J,100],[CB,300]]);
       gift(d,'demo4',[[T,8000],[J,500],[SB,500]]); gift(d,'demo5',[[J,200],[HS,200]]); if(!w2) gift(d,'demo6',[[T,2500],[BD,1000]],'생일감사');
       gift(d,'demo7',[[J,300],[B,1000]]); gift(d,'demo8',[[T,6000],[J,500],[OB,1000]]); gift(d,'demo9',[[J,100]]); }
-    add('2026-10-04','일반헌금|주정헌금',[50,100,20,500,100]);
-    add('2026-10-04','예배행정비|차량유지비|주유비',[2000],'교회차량 주유');
-    add('2026-10-04','후생복지비|주일식사비',[4000],'주일 점심');
-    add('2026-10-04','후생복지비|부식비',[900],'물 225, 김치 675');
-    add('2026-10-04','후생복지비|식당운영비',[900],'헬퍼');
+    add('2026-12-06','일반헌금|주정헌금',[50,100,20,500,100]);
+    add('2026-12-06','예배행정비|차량유지비|주유비',[2000],'교회차량 주유');
+    add('2026-12-06','후생복지비|주일식사비',[4000],'주일 점심');
+    add('2026-12-06','후생복지비|부식비',[900],'물 225, 김치 675');
+    add('2026-12-06','후생복지비|식당운영비',[900],'헬퍼');
     S.settings.counter='계수자1, 계수자2';
     save(); }
 }
@@ -2367,9 +2371,9 @@ function rpGive(wk,pastor){
   const keys=incomeKeys().filter(k=>es.some(e=>e.key===k));
   const named=new Set(es.filter(e=>e.pid&&e.pid!==ANON).map(e=>e.pid)); const anonN=cntOf(es.filter(e=>e.pid===ANON));
   const cards=keys.map(k=>{ const ls=es.filter(e=>e.key===k); const sub=r2(ls.reduce((s,e)=>s+ +e.amount,0));
-    const per={}, ord=[]; ls.filter(e=>e.pid!==ANON).forEach(e=>{ const tag=(isMirror(k)&&/\((.+)\)/.test(e.memo||''))?e.memo.match(/\((.+)\)/)[1]:''; const id=e.pid+'|'+tag; if(!per[id]){ per[id]={pid:e.pid,tag,a:0}; ord.push(id); } per[id].a+=+e.amount; });
+    const per={}, ord=[]; ls.filter(e=>e.pid!==ANON).forEach(e=>{ const tag=(isMirror(k)&&/\((.+)\)/.test(e.memo||''))?e.memo.match(/\((.+)\)/)[1]:''; const id=e.pid+'|'+tag; if(!per[id]){ per[id]={pid:e.pid,tag,a:0,n:0}; ord.push(id); } per[id].a+=+e.amount; per[id].n++; });
     const an=ls.filter(e=>e.pid===ANON); const tags=[...new Set(ord.map(i=>per[i].tag))];
-    const chips=list=>list.map(i=>`<span class="rp-chip"><span>${h(mem(per[i].pid).name)}</span><b>${won(per[i].a)}</b></span>`).join('');
+    const chips=list=>list.map(i=>`<span class="rp-chip"><span>${h(mem(per[i].pid).name)}${per[i].n>1?'('+per[i].n+')':''}</span><b>${won(per[i].a)}</b></span>`).join('');
     const body= tags.length>1 ? tags.map(t=>`<div class="rp-subh">${h(t||'기타')}</div><div class="rp-chips">${chips(ord.filter(i=>per[i].tag===t))}</div>`).join('') : `<div class="rp-chips">${chips(ord)}</div>`;
     return `<section class="rp-card"><div class="rp-ch2"><span class="rp-ti">${tIcon(k)}</span><h2>${h(tLabel(k))}</h2><span class="rp-cnt">${cntOf(ls)}건</span><b class="rp-sum">${won(sub)}</b></div>${body}${an.length?`<div class="rp-chips"><span class="rp-chip anon"><span>무명 ${cntOf(an)}건</span><b>${won(an.reduce((s,e)=>s+ +e.amount,0))}</b></span></div>`:''}</section>`; }).join('');
   const head= pastor? rpHead('🙏',`${h(CH())} 주간 헌금 보고`,wkSub(wk),['out','목사님 보고용'],true) : rpHead('💵','주간 헌금 계수 현황',wkSub(wk),['in','교회 내부용']);
@@ -2461,7 +2465,7 @@ function acctOpening(){ const o=(D.opening||{}).acct_start_10; if(o) { const b={
 function monthEndDist(m){ return isHist(m)? histDist(m) : r2(totalsFrom(monthTotals(m)).dist*0.03); }
 function acctBal(m,w,withMonthEnd){ const hist=isHist(m), RR=hist?(x=>x):r2; let b=acctOpening();   /* 지난 달: 엑셀처럼 끝에서만 반올림 */
   if(hist){ const o=(D.opening||{}).acct_start_fy||{}; b={resv:+o.resv||0,bld:+o.bld||0,mis:+o.mis||0,gen:+o.gen||0}; }
-  for(const mm of (hist? MONTHS.filter(isHist) : [10,11])){ const n=sundays(mm).length;
+  for(const mm of (hist? MONTHS.filter(isHist) : MONTHS)){ const n=sundays(mm).length;
     for(let i=1;i<=n;i++){ if(mm===m && i>w) break; const c=weekCalc(mm,i); ['resv','bld','mis','gen'].forEach(k=>b[k]=RR(b[k]+c.dep[k])); }
     // 선교분배금(3%)은 weekCalc 가 마지막 주일(5주 또는 4주뿐인 달의 4주)에 c.dep 로 넣음 → 여기서 따로 더하지 않음 (이중 계산 방지)
     if(mm===m) break; }
@@ -2560,7 +2564,7 @@ function yearChart(months,lastM){ const W=500,H=210,pl=6,pr=6,pt=14,pb=34; const
     if(x.m===lastM && !fut) s+=`<text x="${cx}" y="${H-pb+29}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c4572f">진행중</text>`; });
   s+=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="#d9c4b1" stroke-width="1.2"/></svg>`; return s; }
 function rpYear(){ const Yd=yearData(), {acc,T,last}=Yd; const preview=!last.final;
-  const thru= last.lm? `${kdate(sundays(last.lm)[last.lw-1])} 주일까지 기록` : '9월 말까지';
+  const thru= last.lm? `${kdate(sundays(last.lm)[last.lw-1])} 주일까지 기록` : '전년도 이월 (2026년 11월 말)';
   const ttl=`${FY[11]}년 연말정산 보고`, sub=`회계연도 ${FY[12]}년 12월 ~ ${FY[11]}년 11월`;
   const fb=r2(acc.total.open), ti=r2(T.inc), te=r2(T.exp), nx=r2(fb+ti-te);
   const incTot=ti, expTot=te; const zI=Yd.incRows.filter(r=>!r[2]).map(r=>r[1]), zE=Yd.expRows.filter(r=>!r[2]).map(r=>r[1]);
@@ -3114,7 +3118,7 @@ async function renderYe(){ const el=$('#v-ye'); const back=YE.sel!=null?`<button
   } else {
     el.innerHTML=`${back}<h2 class="title">연말정산 · 가정별 헌금</h2>${seg}<div class="rp-acts"><button class="btn" id="ye-p">🖨 표 인쇄 · PDF</button></div>
      <div class="hint" style="margin:0 0 10px">👉 가정 이름을 누르면 <b>기부금 내역서</b>가 나와요. 매주 새 기록이 들어오면 금액이 저절로 바뀌어요.</div>
-     <div class="ye-wrap">${yeTable(C,per)}</div><div class="hint" style="margin-top:8px">※ 교인별 헌금 기록은 이 앱에 들어온 기록(${FY[10]}년 10월부터)으로 계산해요. 이름별 기록이 없는 엑셀 마감월은 들어가지 않아요.</div>`;
+     <div class="ye-wrap">${yeTable(C,per)}</div><div class="hint" style="margin-top:8px">※ 교인별 헌금 기록은 이 앱에 들어온 기록(${FY[12]}년 12월부터)으로 계산해요. 이름별 기록이 없는 엑셀 마감월은 들어가지 않아요.</div>`;
     $('#ye-p').onclick=()=>yePrint(yeTable(C,per));
     document.querySelectorAll('#v-ye [data-ye]').forEach(r=>r.onclick=()=>{ YE.sel=C.rows[+r.dataset.ye].t; renderYe(); scrollTo(0,0); }); }
   document.querySelectorAll('#v-ye [data-yp]').forEach(b=>b.onclick=()=>{ YE.per=b.dataset.yp; renderYe(); }); }
@@ -3131,7 +3135,18 @@ if(PUB && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) { 
   // 새 판이 자리를 잡으면 한 번 새로 고침 (고치는 창이 열려 있으면 닫힌 뒤에)
   let _hadCtl=!!navigator.serviceWorker.controller, _rl=false; navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!_hadCtl||_rl) return; const go=()=>{ if(document.querySelector('#modal.on')){ setTimeout(go,1500); return; } _rl=true; location.reload(); }; go(); }); }
 function startApp(){ renderTabs(); refreshLockBtn(); const t=(location.hash.match(/#(\w+)/)||[])[1]; go(t==='imp'?'home':(t||'home')); if(LS.getItem(IMPK)) setTimeout(impCheck,300); else maybeOnboard(); setTimeout(()=>syncCheck({ask:1}),600); }
-if(PUB && !D.configured && !DEMO) showSetup();
+/* 2027 회계연도 넘어가기: 이 기기에 지난해(2026) 자료와 기억된 열쇠가 있으면 새 교회 자료를 암호 파일(updates.enc)에서 받아 바로 시작.
+   지난해 기록(hanmaum-offering-v1 · hanmaum-config)은 지우지도 고치지도 않음 → 📦 지난 회계연도 (2026) 보관본에서 그대로 보임. */
+function fyCarry(){ try{ const o=JSON.parse(LS.getItem(SKEY_PREV)||'null'); if(!o) return; let n=null; try{ n=JSON.parse(LS.getItem(SKEY)); }catch(e){}
+    n=n&&typeof n==='object'?n:{entries:[],members:[],settings:{},counts:{},version:2}; n.members=Array.isArray(n.members)?n.members:[]; n.settings=n.settings||{};
+    const ids=new Set(n.members.map(m=>m.id)), nms=new Set(n.members.map(m=>String(m.name||'').trim()));
+    (o.members||[]).forEach(m=>{ if(!m||ids.has(m.id)||nms.has(String(m.name||'').trim())) return; n.members.push(m); ids.add(m.id); nms.add(String(m.name||'').trim()); });
+    const os=o.settings||{}; ['acct','fin','head','staff','auditor','counter'].forEach(k=>{ if(os[k]!==undefined && n.settings[k]===undefined) n.settings[k]=os[k]; });
+    n.settings.fyFrom=2026; LS.setItem(SKEY,JSON.stringify(n)); }catch(e){} }
+async function fyMigrate(){ try{ const old=JSON.parse(LS.getItem(CKEY_PREV)||'null'); if(!old||!Array.isArray(old.accounts)||!crypto.subtle||!window.DecompressionStream) return false;
+    const k=await kGet(); if(!(k&&k.key)) return false; const f=await syncFetch(); if(!f) return false; const d=await syncOpen(f,k.key);
+    if(!d||!d.cfg||d.cfg.app!=='hanmaum-config') return false; applyConfig(d.cfg); fyCarry(); return true; }catch(e){ return false; } }
+if(PUB && !D.configured && !DEMO){ fyMigrate().then(ok=>{ if(ok){ toastU&&toastU('✅ 2027 회계연도로 넘어왔어요'); setTimeout(()=>location.reload(),400); } else showSetup(); }); }
 else if(getLock()) showLock(startApp); else { unlocked=true; startApp(); }
 
 if(NOSTORE){ const b=document.createElement('div'); b.id='nostore'; b.innerHTML='⚠️ 지금 화면(파일 미리보기)에서는 <b>입력한 내용이 저장되지 않아요</b>. 파일을 <b>Chrome(또는 Safari)</b>으로 열어 주세요.'; b.style.cssText='position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#fff3cd;color:#5c3d00;border:1px solid #e0b84a;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.15)'; b.onclick=()=>b.remove(); document.body.appendChild(b); }
